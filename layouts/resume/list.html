@@ -90,7 +90,7 @@
                 {{ end }}
               </h3>
               {{ with .location }}<p class="ac-entry__place mt0 mb2">{{ . }}</p>{{ end }}
-              {{ with .summary }}<p class="ac-entry__summary mt0 mb2">{{ . }}</p>{{ end }}
+              {{ with .summary }}<p class="ac-entry__summary mt0 mb2">{{ . | markdownify }}</p>{{ end }}
               {{ with .highlights }}
                 <ul class="ac-highlights">
                   {{ range . }}<li>{{ . }}</li>{{ end }}

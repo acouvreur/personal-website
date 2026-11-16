@@ -565,6 +565,9 @@ body.ac-paper .ac-footer { background: var(--ac-canvas); }
 .ac-entry__at { font-weight: 400; color: var(--ac-muted); }
 .ac-entry__org { font-size: .95rem; color: var(--ac-muted); }
 .ac-entry__summary { line-height: 1.6; color: var(--ac-text); font-size: .95rem; max-width: 42rem; }
+/* A link written in the summary's own text, like the other links of the page. */
+.ac-entry__summary a { color: var(--ac-accent); text-decoration: none; }
+.ac-entry__summary a:hover { text-decoration: underline; }
 .ac-entry__place { font-size: .82rem; color: var(--ac-muted); }
 
 .ac-highlights {
