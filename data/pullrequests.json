@@ -43,9 +43,10 @@
     "number": 519,
     "title": "darwin: return an error when Connect fails",
     "url": "https://github.com/tinygo-org/bluetooth/pull/519",
-    "state": "open",
+    "state": "merged",
     "type": "other",
-    "created": "2026-10-17"
+    "created": "2026-10-17",
+    "closed": "2026-11-28"
   },
   {
     "repo": "tinygo-org/bluetooth",
@@ -335,9 +336,10 @@
     "number": 468,
     "title": "feat: add WithContext operations to the common interfaces",
     "url": "https://github.com/tinygo-org/bluetooth/pull/468",
-    "state": "open",
+    "state": "merged",
     "type": "feat",
-    "created": "2026-08-26"
+    "created": "2026-08-26",
+    "closed": "2026-11-28"
   },
   {
     "repo": "tinygo-org/cbgo",
