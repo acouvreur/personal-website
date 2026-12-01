@@ -1,5 +1,24 @@
 [
   {
+    "repo": "moomdate/CYD-Resource-Monitor",
+    "number": 1,
+    "title": "docs: add --before no-reset to flash command",
+    "url": "https://github.com/moomdate/CYD-Resource-Monitor/pull/1",
+    "state": "open",
+    "type": "docs",
+    "created": "2026-11-30"
+  },
+  {
+    "repo": "rodrigocfd/windigo",
+    "number": 60,
+    "title": "DISPLAY_DEVICE ID and key accessors",
+    "url": "https://github.com/rodrigocfd/windigo/pull/60",
+    "state": "merged",
+    "type": "other",
+    "created": "2026-11-30",
+    "closed": "2026-11-30"
+  },
+  {
     "repo": "espressif/idf-extra-components",
     "number": 921,
     "title": "fix(esp_schedule): log schedule arming at debug level",
