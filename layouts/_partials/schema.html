@@ -73,7 +73,7 @@
     "url" .Permalink
     "datePublished" (.Date.Format "2006-01-02")
     "dateModified" (.Lastmod.Format "2006-01-02")
-    "image" (printf "%sog.png" .Permalink)
+    "image" (partial "og-image.html" .)
     "author" (dict "@id" (printf "%s#person" site.BaseURL))
     "publisher" (dict "@id" (printf "%s#person" site.BaseURL))
     "mainEntityOfPage" .Permalink

@@ -99,9 +99,10 @@
     <div class="ac-post-grid">
       {{ range first 3 . }}
         <article class="ac-card">
+          {{ partials.Include "post-cover-link.html" . }}
           <div class="ac-meta mb2">
             <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format "January 2, 2006" }}</time>
-            {{ range first 2 .Params.tags }}<span class="ac-tag">{{ . }}</span>{{ end }}
+            {{ partial "tags.html" (dict "page" . "limit" 2) }}
           </div>
           <h3 class="ac-card__title mt0 mb2">
             <a class="ac-title-link no-underline" href="{{ .RelPermalink }}">{{ .Title }}</a>

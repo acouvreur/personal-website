@@ -1,11 +1,8 @@
 {{- /*
-  Replaces Hugo's internal opengraph template so every page can point at the
-  card generated for it at <page>og.png by tools/ogimages.
-
-  The PNG does not exist when Hugo runs; it is written into public/ straight
-  afterwards. The URL is stable either way.
+  Replaces Hugo's internal opengraph template so every page can point at its
+  own image, see og-image.html.
 */ -}}
-{{- $card := printf "%sog.png" .Permalink -}}
+{{- $card := partial "og-image.html" . -}}
 {{- $description := .Description | default .Summary | default site.Params.description | plainify | truncate 200 -}}
 
 <meta property="og:type" content="{{ cond .IsPage "article" "website" }}">

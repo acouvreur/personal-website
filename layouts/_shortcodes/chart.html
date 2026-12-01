@@ -1,0 +1,232 @@
+{{- /*
+  Draws a chart from a data file in the post's folder:
+
+    {{< chart src="tweaks.toml" >}}
+
+  The file (TOML, YAML or JSON) holds both the words and the numbers, so a
+  chart is edited in one place and every chart on the site looks the same:
+
+    type     = "bar"        # bar: one bar per row, from a zero baseline
+                            # segmented: one whole split into parts (<= 6)
+                            # pie: the same, as a pie; for a few parts whose
+                            # shares are far apart (a half, a sixth)
+                            # line: values over time; its own fields are in
+                            # _partials/chart/line.html
+    title    = "…"          # what the reader should take away
+    subtitle = "…"          # what is measured, in which unit
+    note     = "…"          # markdown, under the chart: source, caveats
+    unit     = "W"
+    decimals = 1
+    signed   = true         # +/− on every value (for differences)
+    labels   = true         # bar: the value at the tip of every bar
+    axis     = false        # bar: gridlines and round ticks under the bars
+    table    = true         # a "Show the numbers" table under the chart;
+                            # turn it off when the post has that table, or
+                            # when the chart only shows a change, not values
+    label_header = "…"      # column names in that table
+    value_header = "…"
+    note_header  = "…"
+
+    [[rows]]
+    label    = "…"
+    value    = 113.5
+    emphasis = true         # bar: this row in the accent, the others in gray
+    other    = true         # segmented, pie: a remainder, in gray, listed last
+    note     = "…"          # extra detail, in the tooltip and the table
+
+  Bars are HTML text and boxes rather than SVG, so labels wrap instead of
+  shrinking (pie and line draw their marks in SVG, their text stays HTML), and a screen reader reads each row as "label, value". Colours,
+  fonts and spacing all live in alexis.css (.ac-chart), on the palette's
+  --ac-chart-* tokens. Hover and keyboard focus show a tooltip
+  (assets/js/chart.js), but every number is also on the page.
+
+  `hugo server` can keep serving the old chart after its data file changes;
+  restart it. A full build is always right.
+*/ -}}
+{{- $src := .Get "src" -}}
+{{- $res := .Page.Resources.Get $src -}}
+{{- if not $res -}}
+  {{- errorf "chart: %q not found next to %s" $src .Page.File.Path -}}
+{{- end -}}
+{{- $c := $res | transform.Unmarshal -}}
+{{- $type := $c.type | default "bar" -}}
+{{- $id := printf "chart-%d" .Ordinal -}}
+{{- $rows := $c.rows | default slice -}}
+{{- if and (not $rows) (ne $type "line") -}}{{- errorf "chart: %s has no [[rows]]" $src -}}{{- end -}}
+
+{{- $fmt := dict "decimals" ($c.decimals | default 0) "signed" ($c.signed | default false) "unit" ($c.unit | default "") -}}
+{{- $table := true -}}{{- if isset $c "table" -}}{{- $table = $c.table -}}{{- end -}}
+{{- $labels := true -}}{{- if isset $c "labels" -}}{{- $labels = $c.labels -}}{{- end -}}
+{{- $axis := $c.axis | default false -}}
+{{- $hasNote := false -}}
+{{- $total := 0.0 -}}
+{{- range $rows -}}
+  {{- if .note -}}{{- $hasNote = true -}}{{- end -}}
+  {{- $total = add $total (float .value) -}}
+{{- end -}}
+
+<figure class="ac-chart ac-chart--{{ $type }}" id="{{ $id }}" aria-labelledby="{{ $id }}-title"{{ with $c.subtitle }} aria-describedby="{{ $id }}-sub"{{ end }}>
+  <figcaption class="ac-chart__head">
+    <span class="ac-chart__title" id="{{ $id }}-title">{{ $c.title | markdownify }}</span>
+    {{- with $c.subtitle }}
+    <span class="ac-chart__subtitle" id="{{ $id }}-sub">{{ . | markdownify }}</span>
+    {{- end }}
+  </figcaption>
+
+{{- if eq $type "bar" -}}
+  {{- /* Domain: always from zero, so bar length is honest. */ -}}
+  {{- $lo := 0.0 -}}{{- $hi := 0.0 -}}{{- $emph := false -}}
+  {{- range $rows -}}
+    {{- $v := float .value -}}
+    {{- if lt $v $lo }}{{ $lo = $v }}{{ end -}}
+    {{- if gt $v $hi }}{{ $hi = $v }}{{ end -}}
+    {{- if .emphasis }}{{ $emph = true }}{{ end -}}
+  {{- end -}}
+  {{- $ticks := slice -}}
+  {{- if $axis -}}
+    {{- $t := partial "chart/ticks.html" (dict "lo" $lo "hi" $hi) -}}
+    {{- $lo = $t.lo -}}{{- $hi = $t.hi -}}{{- $ticks = $t.ticks -}}
+  {{- end -}}
+  {{- $span := sub $hi $lo -}}{{- if eq $span 0.0 }}{{ $span = 1.0 }}{{ end -}}
+  {{- $zero := mul (div (sub 0 $lo) $span) 100 -}}
+  {{- $grid := slice -}}
+  {{- range $ticks -}}
+    {{- if ne (float .) 0.0 -}}
+      {{- $p := mul (div (sub . $lo) $span) 100 -}}
+      {{- $grid = $grid | append (printf "transparent calc(%.3f%% - .5px), var(--ac-chart-grid) calc(%.3f%% - .5px), var(--ac-chart-grid) calc(%.3f%% + .5px), transparent calc(%.3f%% + .5px)" $p $p $p $p) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $style := printf "--ch-zero: %.3f%%;" $zero -}}
+  {{- with $grid -}}{{- $style = printf "%s --ch-grid: linear-gradient(to right, %s);" $style (delimit . ", ") -}}{{- end }}
+  <div class="ac-chart__plot{{ if not $labels }} ac-chart__plot--bare{{ end }}" style="{{ $style | safeCSS }}">
+    <ul class="ac-chart__rows" role="list">
+    {{- range $rows -}}
+      {{- $v := float .value -}}
+      {{- $x := mul (div (sub $v $lo) $span) 100 -}}
+      {{- $left := math.Min $x $zero -}}
+      {{- $width := math.Abs (sub $x $zero) -}}
+      {{- $text := partial "chart/format.html" (merge $fmt (dict "value" $v)) -}}
+      {{- $tone := "" -}}
+      {{- if $emph }}{{ $tone = cond (.emphasis | default false) " is-emphasis" " is-muted" }}{{ end -}}
+      {{- $valueStyle := printf "left: calc(%.3f%% + 6px)" (math.Max $x $zero) -}}
+      {{- if and (lt $v 0) (ge $x 20.0) -}}
+        {{- $valueStyle = printf "right: calc(%.3f%% + 6px)" (sub 100 $x) -}}
+      {{- end }}
+      <li class="ac-chart__row{{ $tone }}" tabindex="0" data-ch-value="{{ $text }}" data-ch-label="{{ .label }}"{{ with .note }} data-ch-note="{{ . }}"{{ end }}>
+        <span class="ac-chart__label">{{ .label }}</span>
+        <span class="ac-chart__track">
+          <span class="ac-chart__bar{{ if lt $v 0 }} is-negative{{ end }}" data-ch-mark aria-hidden="true" style="{{ printf "left: %.3f%%; width: %.3f%%" $left $width | safeCSS }}"></span>
+          <span class="{{ if $labels }}ac-chart__value{{ else }}ac-chart__sr{{ end }}" style="{{ $valueStyle | safeCSS }}">{{ $text }}</span>
+        </span>
+      </li>
+    {{- end }}
+    </ul>
+    {{- with $ticks }}
+    <div class="ac-chart__axis" aria-hidden="true">
+      {{- range . }}
+      <span style="{{ printf "left: %.3f%%" (mul (div (sub . $lo) $span) 100) | safeCSS }}">{{ partial "chart/format.html" (dict "value" . "decimals" 0) }}</span>
+      {{- end }}
+    </div>
+    {{- end }}
+  </div>
+
+{{- else if in (slice "segmented" "pie") $type -}}
+  {{- $slot := 0 -}}{{- $parts := slice -}}
+  {{- if le $total 0.0 -}}{{- errorf "chart: %s, a %s chart needs a positive total" $src $type -}}{{- end -}}
+  {{- range $rows -}}
+    {{- $v := float .value -}}
+    {{- $tone := "is-muted" -}}
+    {{- if not .other -}}
+      {{- $slot = add $slot 1 -}}
+      {{- if gt $slot 6 -}}{{- errorf "chart: %s has more than 6 parts; fold the small ones into one row with other = true" $src -}}{{- end -}}
+      {{- $tone = printf "is-slot-%d" $slot -}}
+    {{- end -}}
+    {{- $share := printf "%s%%" (partial "chart/format.html" (dict "value" (mul (div $v $total) 100) "decimals" 0)) -}}
+    {{- $parts = $parts | append (dict "row" . "value" $v "tone" $tone "text" (partial "chart/format.html" (merge $fmt (dict "value" $v))) "share" $share) -}}
+  {{- end }}
+  {{- if eq $type "pie" }}
+  {{- /* Slices start at 12 o'clock and go clockwise, in the file's order
+         (largest first, the remainder last). Each slice prints its share
+         when it is wide enough; the legend gives the names and amounts. */ -}}
+  {{- $r := 96.0 -}}{{- $cx := 100.0 -}}{{- $cy := 100.0 -}}
+  {{- $a := mul -0.5 math.Pi -}}
+  <div class="ac-chart__pie">
+    <svg class="ac-chart__pie-svg" viewBox="0 0 200 200" aria-hidden="true">
+    {{- range $parts }}
+      {{- if gt .value 0.0 }}
+        {{- $frac := div .value $total -}}
+        {{- $b := add $a (mul $frac (mul 2 math.Pi)) -}}
+        {{- if ge $frac 0.9999 }}
+      <circle class="ac-chart__slice {{ .tone }}" cx="100" cy="100" r="{{ $r }}" data-ch-mark data-ch-value="{{ .text }} · {{ .share }}" data-ch-label="{{ .row.label }}"{{ with .row.note }} data-ch-note="{{ . }}"{{ end }}></circle>
+        {{- else }}
+      <path class="ac-chart__slice {{ .tone }}" d="{{ printf "M%.2f %.2f L%.2f %.2f A%.0f %.0f 0 %d 1 %.2f %.2f Z" $cx $cy (add $cx (mul $r (math.Cos $a))) (add $cy (mul $r (math.Sin $a))) $r $r (cond (gt $frac 0.5) 1 0) (add $cx (mul $r (math.Cos $b))) (add $cy (mul $r (math.Sin $b))) }}" data-ch-mark data-ch-value="{{ .text }} · {{ .share }}" data-ch-label="{{ .row.label }}"{{ with .row.note }} data-ch-note="{{ . }}"{{ end }}></path>
+        {{- end }}
+        {{- if ge $frac 0.07 }}
+          {{- $m := div (add $a $b) 2 -}}
+          {{- $lr := cond (ge $frac 0.9999) 0.0 (mul $r 0.62) }}
+      <text class="ac-chart__slice-label {{ .tone }}" x="{{ printf "%.2f" (add $cx (mul $lr (math.Cos $m))) }}" y="{{ printf "%.2f" (add $cy (mul $lr (math.Sin $m))) }}" text-anchor="middle" dominant-baseline="central">{{ .share }}</text>
+        {{- end }}
+        {{- $a = $b -}}
+      {{- end }}
+    {{- end }}
+    </svg>
+    <ul class="ac-chart__legend ac-chart__legend--stacked">
+      {{- range $parts }}
+      <li><span class="ac-chart__swatch {{ .tone }}" aria-hidden="true"></span>{{ .row.label }} <span class="ac-chart__legend-share">{{ .text }}<span class="ac-chart__sr">, {{ .share }}</span></span></li>
+      {{- end }}
+    </ul>
+  </div>
+  {{- else }}
+  <div class="ac-chart__seg" role="list" aria-labelledby="{{ $id }}-title">
+    {{- range $parts }}
+      {{- if gt .value 0.0 }}
+    <div class="ac-chart__part {{ .tone }}" role="listitem" tabindex="0" data-ch-mark data-ch-value="{{ .text }} · {{ .share }}" data-ch-label="{{ .row.label }}"{{ with .row.note }} data-ch-note="{{ . }}"{{ end }} style="{{ printf "flex-grow: %f" .value | safeCSS }}">
+      <span class="ac-chart__part-value ch-len-{{ math.Min 12 (strings.RuneCount .text) }}" aria-hidden="true">{{ .text }}</span>
+      <span class="ac-chart__sr">{{ .row.label }}: {{ .text }}, {{ .share }}</span>
+    </div>
+      {{- end }}
+    {{- end }}
+  </div>
+  <ul class="ac-chart__legend" aria-hidden="true">
+    {{- range $parts }}
+    <li><span class="ac-chart__swatch {{ .tone }}"></span>{{ .row.label }} <span class="ac-chart__legend-share">{{ .share }}</span></li>
+    {{- end }}
+  </ul>
+  {{- end }}
+{{- else if eq $type "line" -}}
+  {{- partial "chart/line.html" (dict "c" $c "id" $id "fmt" $fmt "table" $table "src" $src) -}}
+  {{- /* The line draws its own table, one row per hour. */ -}}
+  {{- $table = false -}}
+{{- else -}}
+  {{- errorf "chart: %s, unknown type %q (bar, segmented, pie or line)" $src $type -}}
+{{- end }}
+
+  {{- if $table }}
+  <details class="ac-chart__data">
+    <summary>Show the numbers</summary>
+    <table>
+      <thead><tr>
+        <th scope="col">{{ $c.label_header | default "" }}</th>
+        <th scope="col" class="is-num">{{ $c.value_header | default (printf "Value (%s)" ($c.unit | default "")) }}</th>
+        {{- if eq $type "segmented" }}<th scope="col" class="is-num">Share</th>{{ end }}
+        {{- if $hasNote }}<th scope="col">{{ $c.note_header | default "Detail" }}</th>{{ end }}
+      </tr></thead>
+      <tbody>
+      {{- range $rows }}
+        {{- $v := float .value }}
+        <tr>
+          <th scope="row">{{ .label }}</th>
+          <td class="is-num">{{ partial "chart/format.html" (merge $fmt (dict "value" $v)) }}</td>
+          {{- if eq $type "segmented" }}<td class="is-num">{{ partial "chart/format.html" (dict "value" (mul (div $v $total) 100) "decimals" 0) }}%</td>{{ end }}
+          {{- if $hasNote }}<td>{{ .note }}</td>{{ end }}
+        </tr>
+      {{- end }}
+      </tbody>
+    </table>
+  </details>
+  {{- end }}
+
+  {{- with $c.note }}
+  <p class="ac-chart__note">{{ . | markdownify }}</p>
+  {{- end }}
+</figure>

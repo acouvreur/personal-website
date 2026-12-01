@@ -14,7 +14,7 @@
 
   <div class="mb5">
     <p class="ac-meta mt0 mb2">{{ .Data.Singular | strings.FirstUpper }}</p>
-    <h1 class="ac-page-title mt0 mb2">{{ .Title }}</h1>
+    <h1 class="ac-page-title mt0 mb2">{{ if eq .Data.Plural "tags" }}{{ partial "brand-icon.html" (dict "tag" .Data.Term "class" "ac-icon--lead") }}{{ .Data.Term }}{{ else }}{{ .Title }}{{ end }}</h1>
     {{ with .Content }}<div class="ac-page-intro">{{ . }}</div>{{ end }}
   </div>
 

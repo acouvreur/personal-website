@@ -1,0 +1,11 @@
+{{- /*
+  The URL of the image a page shows when shared. A post shares its cover, as a
+  JPEG because an engraving makes a huge PNG. Every other page shares the card
+  tools/ogimages renders to <page>og.png, which does not exist yet when Hugo runs.
+  Returns the URL.
+*/ -}}
+{{- $url := printf "%sog.png" .Permalink -}}
+{{- with .Resources.Get "cover.jpg" -}}
+  {{- $url = (.Process "fill 1200x630 Center jpeg q80").Permalink -}}
+{{- end -}}
+{{- return $url -}}

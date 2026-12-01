@@ -1,0 +1,23 @@
+{{- /*
+  Formats one chart value: thousands separators, a fixed number of decimals, a
+  real minus sign, an optional plus sign, and the unit after a no-break space.
+
+    partial "chart/format.html" (dict "value" 113.5 "decimals" 1 "signed" true "unit" "W")
+    → "+113.5 W"
+
+  A value that rounds to zero gets no sign, so -0.04 never shows as "−0.0".
+*/ -}}
+{{- $v := float .value -}}
+{{- $d := int (.decimals | default 0) -}}
+{{- $p := math.Pow 10 $d -}}
+{{- $r := div (math.Round (mul $v $p)) $p -}}
+{{- $out := lang.FormatNumberCustom $d (math.Abs $r) -}}
+{{- if lt $r 0 -}}
+  {{- $out = printf "−%s" $out -}}
+{{- else if and .signed (gt $r 0) -}}
+  {{- $out = printf "+%s" $out -}}
+{{- end -}}
+{{- with .unit -}}
+  {{- $out = printf "%s %s" $out . -}}
+{{- end -}}
+{{- return $out -}}

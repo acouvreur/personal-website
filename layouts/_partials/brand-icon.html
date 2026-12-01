@@ -4,6 +4,7 @@
   Call with a dict:
     repo    "owner/name", resolved through data/brands.json
     keyword a skill keyword, resolved through the same file
+    tag     a post tag, resolved through the same file
     slug    an icon slug, used directly
     class   extra classes for the <svg>
 
@@ -35,6 +36,10 @@
 
 {{- with .keyword -}}
   {{- $slug = index $brands.keywords . -}}
+{{- end -}}
+
+{{- with .tag -}}
+  {{- $slug = index $brands.tags . -}}
 {{- end -}}
 
 {{- with $slug -}}

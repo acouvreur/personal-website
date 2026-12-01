@@ -1,5 +1,5 @@
 {
-  "_comment": "Maps repositories and skill keywords to icon slugs in data/icons.json. Repos are matched most specific first: exact owner/name, then owner, then the GitHub mark as a fallback so every row gets a mark.",
+  "_comment": "Maps repositories and skill keywords to icon slugs in data/icons.json. Repos are matched most specific first: exact owner/name, then owner, then the GitHub mark as a fallback so every row gets a mark. Tags map a post tag to an icon; a tag with no entry stays plain text.",
 
   "repos": {
     "docker/cli": "docker",
@@ -43,5 +43,16 @@
     "ModSecurity": "owasp",
     "Google Cloud": "googlecloud",
     "Bluetooth Low Energy": "bluetooth"
+  },
+
+  "tags": {
+    "windows": "windows",
+    "nvidia": "nvidia",
+    "home-assistant": "homeassistant",
+    "docker": "docker",
+    "docker-compose": "docker",
+    "hugo": "hugo",
+    "vault": "vault",
+    "github-actions": "githubactions"
   }
 }

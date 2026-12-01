@@ -1,0 +1,12 @@
+{{- /*
+  A post's tags, each a link to the page listing every post with that tag.
+
+  Call with a dict:
+    page   the post
+    limit  how many to show, all of them when left out
+*/ -}}
+{{- $terms := .page.GetTerms "tags" -}}
+{{- with .limit }}{{ $terms = first . $terms }}{{ end -}}
+{{- range $terms -}}
+  <a class="ac-tag" href="{{ .RelPermalink }}">{{ partial "brand-icon.html" (dict "tag" .Data.Term) }}{{ .Data.Term }}</a>
+{{- end -}}

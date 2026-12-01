@@ -1,0 +1,218 @@
+{{- /*
+  The line type of _shortcodes/chart.html: values at a regular step, from a
+  start time, for one to eight series.
+
+    start = "2026-11-28T15:10:00-05:00"   # the first value's time; its offset is
+                                         # the one the axis and tooltip show
+    step  = 300                           # seconds between two values
+    table_every = 3600                    # the table averages this many seconds
+                                         # per row (default one hour)
+
+    [[series]]
+    name   = "Tower"
+    values = [249.2, 252.2, …]            # nan where there's no reading: the
+                                         # line breaks there
+
+    [[marks]]                             # optional: a vertical hairline and a
+    at    = "2026-11-30T11:02:30-05:00"   # label above the plot, for the moments
+    label = "TV disconnected"             # the text talks about (3 or 4 at most)
+
+    [[periods]]                           # optional: colours the area under the
+    from  = "2026-11-30T11:02:30-05:00"   # first series by state, with a legend.
+    to    = "2026-11-30T11:06:30-05:00"   # Periods with the same label share a
+    label = "TV disconnected"             # colour: the series' own, or grey with
+    muted = true                          # muted. Two states at most.
+
+  The y axis starts at zero and ends on a round tick, which carries the unit. The plot is an SVG
+  stretched to its box, with strokes that don't stretch, so the line stays
+  2px and the labels stay HTML text at any width. A single series gets a
+  10% area under it and no legend; the title names it.
+*/ -}}
+{{- $c := .c -}}{{- $id := .id -}}{{- $fmt := .fmt -}}
+{{- $series := $c.series | default slice -}}
+{{- if not $series -}}{{- errorf "chart: %s, a line chart needs [[series]]" .src -}}{{- end -}}
+{{- if gt (len $series) 8 -}}{{- errorf "chart: %s has more than 8 series; fold or split them" .src -}}{{- end -}}
+{{- $t0 := time.AsTime $c.start -}}
+{{- $step := int $c.step -}}
+{{- $n := 0 -}}{{- $hi := 0.0 -}}
+{{- range $series -}}
+  {{- if gt (len .values) $n }}{{ $n = len .values }}{{ end -}}
+  {{- range .values }}{{ if gt (float .) $hi }}{{ $hi = float . }}{{ end }}{{ end -}}
+{{- end -}}
+{{- if lt $n 2 -}}{{- errorf "chart: %s, a line chart needs at least 2 values" .src -}}{{- end -}}
+{{- $yt := partial "chart/ticks.html" (dict "lo" 0 "hi" $hi) -}}
+{{- $yhi := $yt.hi -}}
+{{- $last := sub $n 1 -}}
+{{- $span := mul $last $step -}}
+
+{{- /* Time ticks: the smallest of these steps (in seconds) that gives 8 ticks
+       or fewer, on round times of the data's own clock. */ -}}
+{{- $tstep := 172800 -}}{{- $found := false -}}
+{{- range slice 60 120 300 600 900 1800 3600 7200 10800 21600 43200 86400 -}}
+  {{- if and (not $found) (le (div (float $span) .) 8.0) }}{{ $tstep = . }}{{ $found = true }}{{ end -}}
+{{- end -}}
+{{- $sod := add (mul (int (strings.TrimLeft "0" ($t0.Format "15"))) 3600) (mul (int (strings.TrimLeft "0" ($t0.Format "04"))) 60) (int (strings.TrimLeft "0" ($t0.Format "05"))) -}}
+{{- $first := mod (sub $tstep (mod $sod $tstep)) $tstep -}}
+{{- $xticks := slice -}}
+{{- range $k := seq 0 24 -}}
+  {{- $off := add $first (mul $k $tstep) -}}
+  {{- if le $off $span -}}
+    {{- $tt := $t0.Add (time.ParseDuration (printf "%ds" $off)) -}}
+    {{- $label := cond (eq ($tt.Format "15:04") "00:00") ($tt.Format "Jan 2") ($tt.Format "15:04") -}}
+    {{- /* On a phone every other tick hides; dates (midnight) always stay. */ -}}
+    {{- $tsod := mod (add $sod $off) 86400 -}}
+    {{- $xticks = $xticks | append (dict "p" (mul (div (float $off) $span) 100) "label" $label "minor" (ne (mod $tsod (mul 2 $tstep)) 0)) -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* The offset of start, in minutes, for the tooltip's clock. */ -}}
+{{- $z := $t0.Format "-0700" -}}
+{{- $offMin := add (mul (int (strings.TrimLeft "0" (substr $z 1 2))) 60) (int (strings.TrimLeft "0" (substr $z 3 2))) -}}
+{{- if hasPrefix $z "-" }}{{ $offMin = mul $offMin -1 }}{{ end -}}
+
+{{- /* Mark labels go right of their line, on one line unless a mark is
+       closer than 30% to the one before it: then it moves up a line. */ -}}
+{{- $marks := slice -}}{{- $prev := -100.0 -}}{{- $row := 0 -}}{{- $oneRow := true -}}
+{{- range sort ($c.marks | default slice) "at" -}}
+  {{- $moff := sub (time.AsTime .at).Unix $t0.Unix -}}
+  {{- if and (ge $moff 0) (le $moff $span) -}}
+    {{- $p := mul (div (float $moff) $span) 100 -}}
+    {{- $row = cond (lt (sub $p $prev) 30.0) (mod (add $row 1) 3) 0 -}}
+    {{- if gt $row 0 }}{{ $oneRow = false }}{{ end -}}
+    {{- $marks = $marks | append (dict "p" $p "label" .label "row" $row) -}}
+    {{- $prev = $p -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $periods := slice -}}{{- $states := slice -}}{{- $seen := dict -}}
+{{- range $c.periods -}}
+  {{- $a := math.Max 0 (sub (time.AsTime .from).Unix $t0.Unix) -}}
+  {{- $b := math.Min $span (sub (time.AsTime .to).Unix $t0.Unix) -}}
+  {{- $color := cond (.muted | default false) "var(--ac-chart-muted)" "var(--ac-chart-1)" -}}
+  {{- if lt $a $b -}}
+    {{- $periods = $periods | append (dict "x" (mul (div (float $a) $span) 1000) "w" (mul (div (float (sub $b $a)) $span) 1000) "color" $color) -}}
+  {{- end -}}
+  {{- if not (index $seen .label) -}}
+    {{- $seen = merge $seen (dict .label true) -}}
+    {{- $states = $states | append (dict "label" .label "color" $color "muted" (.muted | default false)) -}}
+  {{- end -}}
+{{- end -}}
+{{- if gt (len $states) 2 -}}{{- errorf "chart: %s, periods take two states at most" .src -}}{{- end -}}
+{{- /* The legend lists the series' own colour first, then grey. */ -}}
+{{- $states = (where $states "muted" false) | append (where $states "muted" true) -}}
+
+{{- $js := slice -}}
+{{- range $i, $s := $series -}}
+  {{- /* JSON has no NaN: a missing reading goes to the tooltip as null. */ -}}
+  {{- $vals := slice -}}
+  {{- range $s.values -}}
+    {{- if eq (float .) (float .) }}{{ $vals = $vals | append . }}{{ else }}{{ $vals = $vals | append (slice nil) }}{{ end -}}
+  {{- end -}}
+  {{- $js = $js | append (dict "name" $s.name "slot" (add $i 1) "values" $vals) -}}
+{{- end }}
+<div class="ac-chart__lc">
+  {{- with $marks }}
+  <div class="ac-chart__lm{{ if $oneRow }} ac-chart__lm--one{{ end }}" aria-hidden="true">
+    {{- range . }}
+    {{- /* Past 85% a label goes left of its line, where there is room for it. */}}
+    <span class="{{ if gt .p 85.0 }}is-end{{ end }} is-row-{{ .row }}" style="{{ printf "left: %.3f%%" .p | safeCSS }}">{{ .label }}</span>
+    {{- end }}
+  </div>
+  {{- end }}
+  <div class="ac-chart__ly" aria-hidden="true">
+    {{- $top := index $yt.ticks (sub (len $yt.ticks) 1) }}
+    {{- range $yt.ticks }}
+    <span style="{{ printf "bottom: %.3f%%" (mul (div (float .) $yhi) 100) | safeCSS }}">{{ partial "chart/format.html" (dict "value" . "decimals" 0 "unit" (cond (eq . $top) ($c.unit | default "") "")) }}</span>
+    {{- end }}
+  </div>
+  <div class="ac-chart__lp" tabindex="0" role="img" aria-label="{{ $c.title }}. The arrow keys move along the line." data-ch-line data-ch-start="{{ $t0.Unix }}" data-ch-step="{{ $step }}" data-ch-offset="{{ $offMin }}" data-ch-yhi="{{ $yhi }}" data-ch-unit="{{ $c.unit | default "" }}" data-ch-decimals="{{ $c.decimals | default 0 }}" data-ch-series="{{ $js | jsonify }}">
+    <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+      {{- range $yt.ticks }}
+      {{- $y := mul (sub 1 (div (float .) $yhi)) 1000 }}
+      <line class="{{ if eq (float .) 0.0 }}ac-chart__lbase{{ else }}ac-chart__lgrid{{ end }}" x1="0" x2="1000" y1="{{ printf "%.1f" $y }}" y2="{{ printf "%.1f" $y }}"/>
+      {{- end }}
+      {{- range $i, $s := $series }}
+        {{- /* A new "M" after each gap, so the line breaks where a reading is missing. */ -}}
+        {{- $d := "" -}}{{- $pen := false -}}{{- $gaps := false -}}
+        {{- range $j, $v := $s.values -}}
+          {{- if eq (float $v) (float $v) -}}
+            {{- $d = printf "%s%s%.1f,%.1f" $d (cond $pen " L" (cond (eq $d "") "M" " M")) (mul (div (float $j) $last) 1000) (mul (sub 1 (div (float $v) $yhi)) 1000) -}}
+            {{- $pen = true -}}
+          {{- else -}}
+            {{- $pen = false -}}{{- $gaps = true -}}
+          {{- end -}}
+        {{- end -}}
+        {{- $color := printf "var(--ac-chart-%d)" (add $i 1) -}}
+        {{- $area := printf "%s L%.1f,1000 L0,1000 Z" $d (mul (div (float (sub (len $s.values) 1)) $last) 1000) }}
+        {{- if $gaps }}
+        {{- /* No area under a line with gaps. */ -}}
+        {{- else if and $periods (eq $i 0) }}
+      <defs>
+        {{- range $k, $pd := $periods }}
+        <clipPath id="{{ $id }}-p{{ $k }}"><rect x="{{ printf "%.1f" $pd.x }}" y="0" width="{{ printf "%.1f" $pd.w }}" height="1000"/></clipPath>
+        {{- end }}
+      </defs>
+          {{- range $k, $pd := $periods }}
+      <path class="ac-chart__lperiod" clip-path="url(#{{ $id }}-p{{ $k }})" style="{{ printf "fill: color-mix(in srgb, %s 22%%, var(--ac-bg))" $pd.color | safeCSS }}" d="{{ $area }}"/>
+          {{- end }}
+        {{- else if eq (len $series) 1 }}
+      <path class="ac-chart__larea" style="{{ printf "fill: %s" $color | safeCSS }}" d="{{ $area }}"/>
+        {{- end }}
+      <path class="ac-chart__lline" data-ch-slot="{{ add $i 1 }}" style="{{ printf "stroke: %s" $color | safeCSS }}" d="{{ $d }}"/>
+      {{- end }}
+    </svg>
+    {{- range $marks }}
+    <div class="ac-chart__mark" style="{{ printf "left: %.3f%%" .p | safeCSS }}"></div>
+    {{- end }}
+    <div class="ac-chart__cross" hidden></div>
+  </div>
+  <div class="ac-chart__lx" aria-hidden="true">
+    {{- range $xticks }}
+    <span class="{{ if .minor }}is-minor{{ end }}{{ if lt .p 4.0 }} is-start{{ else if gt .p 96.0 }} is-end{{ end }}" style="{{ printf "left: %.3f%%" .p | safeCSS }}">{{ .label }}</span>
+    {{- end }}
+  </div>
+</div>
+{{- if or $states (gt (len $series) 1) }}
+<ul class="ac-chart__legend">
+  {{- if gt (len $series) 1 }}
+  {{- range $i, $s := $series }}
+  <li><span class="ac-chart__swatch ac-chart__swatch--line is-slot-{{ add $i 1 }}" aria-hidden="true"></span>{{ $s.name }}</li>
+  {{- end }}
+  {{- end }}
+  {{- range $states }}
+  <li><span class="ac-chart__swatch" style="{{ printf "background: color-mix(in srgb, %s 22%%, var(--ac-bg))" .color | safeCSS }}" aria-hidden="true"></span>{{ .label }}</li>
+  {{- end }}
+</ul>
+{{- end }}
+
+{{- if .table }}
+{{- $every := int ($c.table_every | default 3600) -}}
+{{- $per := math.Max 1 (div $every $step) -}}
+{{- $per = int $per -}}
+{{- $rowsN := int (math.Ceil (div (float $n) $per)) }}
+<details class="ac-chart__data">
+  <summary>Show the numbers</summary>
+  <table>
+    <thead><tr>
+      <th scope="col">From</th>
+      {{- range $series }}<th scope="col" class="is-num">{{ if eq (len $series) 1 }}Average{{ else }}{{ .name }}{{ end }}{{ with $c.unit }} ({{ . }}){{ end }}</th>{{ end }}
+    </tr></thead>
+    <tbody>
+    {{- range $k := seq 0 (sub $rowsN 1) }}
+      {{- $a := mul $k $per -}}
+      <tr>
+        <th scope="row">{{ ($t0.Add (time.ParseDuration (printf "%ds" (mul $a $step)))).Format "Jan 2, 15:04" }}</th>
+        {{- range $series }}
+          {{- $sum := 0.0 -}}{{- $cnt := 0 -}}
+          {{- $vals := .values -}}
+          {{- range $j := seq $a (sub (add $a $per) 1) -}}
+            {{- if lt $j (len $vals) }}{{ $v := float (index $vals $j) }}{{ if eq $v $v }}{{ $sum = add $sum $v }}{{ $cnt = add $cnt 1 }}{{ end }}{{ end -}}
+          {{- end }}
+        <td class="is-num">{{ if gt $cnt 0 }}{{ partial "chart/format.html" (merge $fmt (dict "value" (div $sum $cnt) "unit" "")) }}{{ end }}</td>
+        {{- end }}
+      </tr>
+    {{- end }}
+    </tbody>
+  </table>
+</details>
+{{- end }}

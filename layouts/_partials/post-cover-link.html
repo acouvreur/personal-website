@@ -1,0 +1,11 @@
+{{- /*
+  A post's cover in a list, linked to the post. Call with the page. The title
+  links there too, so this one stays out of the tab order and away from screen
+  readers. 720px is about twice the width of a card, for sharp screens.
+*/ -}}
+{{- with .Resources.Get "cover.jpg" -}}
+  {{- $img := .Process "resize 720x webp q78" -}}
+  <a class="ac-post-cover-link" href="{{ $.RelPermalink }}" tabindex="-1" aria-hidden="true">
+    <img class="ac-post-cover" src="{{ $img.RelPermalink }}" alt="" width="{{ $img.Width }}" height="{{ $img.Height }}" loading="lazy">
+  </a>
+{{- end -}}

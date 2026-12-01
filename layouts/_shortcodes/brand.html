@@ -1,0 +1,10 @@
+{{- /*
+  A product name with its logo in front, in running text:
+
+    when I watch {{< brand youtube "YouTube" >}} or {{< brand plex "Plex" >}}
+
+  The first argument is an icon slug from data/icons.json, the second the name
+  as it should read. The two never wrap apart.
+*/ -}}
+<span class="ac-inline-brand">{{ partial "brand-icon.html" (dict "slug" (.Get 0) "class" "ac-icon--inline") }}{{ .Get 1 }}</span>
+{{- /* No trailing newline: the shortcode sits inside a sentence. */ -}}

@@ -34,6 +34,30 @@
   --ac-important: #8250df;
   --ac-warning:   #9a6700;
   --ac-caution:   #d1242f;
+
+  /* Charts (layouts/_shortcodes/chart.html). The categorical slots are used in
+     this order and never skipped: the order is what keeps neighbours apart for
+     colour-blind readers. Slot 1 is the site's accent; 2 to 8 are a validated
+     default set. Checked with the dataviz skill's validate_palette.js on white:
+     worst neighbouring pair ΔE 11.8 under protanopia and deuteranopia (target 8),
+     20.5 for full colour vision (floor 15). Slots 2 to 5 sit under 3:1 against
+     white, which is why every chart prints its values and has a data table.
+     Change a slot, run the validator again. */
+  --ac-chart-1: #2563eb;
+  --ac-chart-2: #f47230;
+  --ac-chart-3: #00b894;
+  --ac-chart-4: #f2a600;
+  --ac-chart-5: #ee7fac;
+  --ac-chart-6: #008a17;
+  --ac-chart-7: #6a4ce2;
+  --ac-chart-8: #ec4647;
+  /* Everything that is not the point: rows outside the emphasis, "the rest". */
+  --ac-chart-muted: #8a939e;
+  --ac-chart-grid:  #e5e7eb;
+  --ac-chart-axis:  #b4bbc4;
+  /* Text inside a coloured block: white, except on yellow. */
+  --ac-chart-on:       #ffffff;
+  --ac-chart-on-light: #14171a;
 }
 
 /* Paper is light even when the screen is not, or generating the PDF on a

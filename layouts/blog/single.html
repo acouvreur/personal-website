@@ -3,21 +3,35 @@
 {{ end }}
 
 {{ define "main" }}
-<article class="mw7 center ph3 ph4-ns pv5">
+{{- /* A table of contents beside the post on wide screens, from three sections up:
+       below that, it takes space for nothing. */ -}}
+{{ $toc := "" }}
+{{ if ge (len (findRE `<li>` .TableOfContents)) 3 }}{{ $toc = .TableOfContents }}{{ end }}
+<div class="ac-post-layout{{ with $toc }} ac-post-layout--toc{{ end }}">
+<article class="ph3 ph4-ns pv5">
+
+  {{/* The largest thing above the fold, so it loads eagerly. */}}
+  {{ with .Resources.Get "cover.jpg" }}
+    {{ $img := .Process "resize 1400x webp q72" }}
+    <figure class="ac-post-figure">
+      <img class="ac-post-cover" src="{{ $img.RelPermalink }}" alt="" width="{{ $img.Width }}" height="{{ $img.Height }}" fetchpriority="high">
+      {{ with $.Params.cover_caption }}<figcaption>{{ . | markdownify }}</figcaption>{{ end }}
+    </figure>
+  {{ end }}
 
   <header class="mb4 pb4 bb b--black-10">
     <div class="ac-meta mb3">
       <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format "January 2, 2006" }}</time>
       <span class="ac-meta-sep">&middot;</span>
       <span>{{ lang.Translate "readingTime" .ReadingTime }}</span>
-      {{ range .Params.tags }}<span class="ac-tag">{{ . }}</span>{{ end }}
+      {{ partial "tags.html" (dict "page" .) }}
     </div>
     <h1 class="ac-post-title mt0 mb3">{{ .Title }}</h1>
     {{ with .Params.description }}<p class="ac-post-lede mt0 mb0">{{ . }}</p>{{ end }}
   </header>
 
   <div class="ac-prose">
-    {{ .Content }}
+    {{ partial "measures.html" .Content }}
   </div>
 
   {{ partials.Include "series.html" . }}
@@ -32,4 +46,38 @@
   </nav>
 
 </article>
+
+{{ with $toc }}
+<aside class="ac-toc pv5" aria-label="On this page">
+  <div class="ac-toc__sticky">
+    <p class="ac-toc__title">On this page</p>
+    {{ . }}
+  </div>
+</aside>
+<script>
+  // Highlights the section being read: the last heading above the top of the window.
+  (function () {
+    var links = {};
+    document.querySelectorAll('.ac-toc a[href^="#"]').forEach(function (a) {
+      links[decodeURIComponent(a.getAttribute('href').slice(1))] = a;
+    });
+    var headings = Array.prototype.filter.call(
+      document.querySelectorAll('.ac-prose h2[id], .ac-prose h3[id]'),
+      function (h) { return links[h.id]; });
+    var active = null;
+    function update() {
+      var current = null;
+      headings.forEach(function (h) { if (h.getBoundingClientRect().top < 120) current = h; });
+      var link = current ? links[current.id] : null;
+      if (link === active) return;
+      if (active) active.classList.remove('is-active');
+      if (link) link.classList.add('is-active');
+      active = link;
+    }
+    window.addEventListener('scroll', update, { passive: true });
+    update();
+  })();
+</script>
+{{ end }}
+</div>
 {{ end }}

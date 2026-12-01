@@ -4,7 +4,8 @@
 //
 // Hugo emits a bare 1200x630 card at <page>/og.html through the "ogcard" output
 // format. This walks the built site, screenshots each one to og.png beside it,
-// and those PNGs are what the og:image and twitter:image tags point at.
+// and those PNGs are what the og:image and twitter:image tags point at, except
+// on a post with a cover, which shares that instead (layouts/_partials/og-image.html).
 //
 // Cards are plain HTML with system fonts and no network calls, so a screenshot
 // is deterministic and does not depend on a webfont arriving in time.

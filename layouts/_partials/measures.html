@@ -1,0 +1,25 @@
+{{- /*
+  Marks the measurements in a post's text: "150 W", "35 kWh", "198 km" get the
+  value in semibold and a narrow no-break space (U+202F) before the unit, as SI
+  writes it. That way the unit never wraps away from its value, and the figures
+  stand out when skimming.
+
+    {{ partial "measures.html" .Content }}
+
+  Only text between tags changes. Code, SVG diagrams, figures and charts pass
+  through untouched: an inline <span> would break an SVG <text>, and a figure
+  or chart sets its own numbers. Stats tiles opt out in alexis.css.
+  To add a unit, add it to $units, longest first ("kWh" before "kW" and "W").
+*/ -}}
+{{- $units := `kWh|Wh|kW|W|km|Hz|ms|GB|MB|h` -}}
+{{- $measure := printf `\b(\d+(?:[.,]\d+)?)[ \x{00a0}\x{202f}](%s)\b` $units -}}
+{{- $tokens := findRE `(?s)<pre\b.*?</pre>|<code\b.*?</code>|<svg\b.*?</svg>|<figure\b.*?</figure>|<script\b.*?</script>|<[^>]+>|[^<]+` (string .) -}}
+{{- $out := "" -}}
+{{- range $tokens -}}
+  {{- if hasPrefix . "<" -}}
+    {{- $out = printf "%s%s" $out . -}}
+  {{- else -}}
+    {{- $out = printf "%s%s" $out (replaceRE $measure "<span class=\"ac-measure\"><span class=\"ac-measure__value\">$1</span> $2</span>" .) -}}
+  {{- end -}}
+{{- end -}}
+{{- $out | safeHTML -}}

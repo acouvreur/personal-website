@@ -1,0 +1,27 @@
+{{- /*
+  A few key figures, each a large value over a short label:
+
+    {{< stats >}}
+    60 W | while the TV is connected and nobody watches
+    ! 700 km | of driving, with the same energy
+    {{< /stats >}}
+
+  One figure per line, the value and its label split by a "|". Labels take
+  markdown, for a link. Start a line with "!" to make that figure the one that
+  stands out; the others become its context. For the numbers a section is about,
+  not for data: that's a chart.
+*/ -}}
+<div class="ac-stats">
+  {{- range split (trim .Inner "\n") "\n" }}
+    {{- with trim . " \r" }}
+      {{- $key := hasPrefix . "!" }}
+      {{- $parts := split (strings.TrimPrefix "!" .) "|" }}
+  <div class="ac-stat{{ if $key }} ac-stat--key{{ end }}">
+    <span class="ac-stat__value">{{ index $parts 0 | strings.TrimSpace }}</span>
+    {{- with index $parts 1 }}
+    <span class="ac-stat__label">{{ . | strings.TrimSpace | markdownify }}</span>
+    {{- end }}
+  </div>
+    {{- end }}
+  {{- end }}
+</div>

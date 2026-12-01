@@ -140,6 +140,11 @@ body {
 
 .ac-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
 
+/* A post's tags link to the page of every post with the same tag. */
+a.ac-tag { text-decoration: none; transition: color .15s ease, border-color .15s ease; }
+a.ac-tag:hover { color: var(--ac-text); border-color: var(--ac-accent); }
+a.ac-tag:focus-visible { outline: 2px solid var(--ac-accent); outline-offset: 2px; }
+
 /* ----- Brand marks -------------------------------------------- */
 /* Monochrome and inheriting currentColor, so one rule covers both themes and
    every mark carries the same visual weight regardless of its original shape. */
@@ -169,6 +174,10 @@ body {
   opacity: 1;
 }
 
+/* A logo before a product name in a post's text ({{< brand >}}). */
+.ac-inline-brand { white-space: nowrap; }
+.ac-icon--inline { margin-right: .25em; opacity: 1; }
+
 /* The repo name sits at .78rem, where a 1em mark reads as noise. Give it its
    own floor so the brand stays legible next to small monospace text. */
 .ac-pr__repo {
@@ -179,6 +188,7 @@ body {
 
 a:hover .ac-icon,
 .ac-chip:hover .ac-icon,
+.ac-tag:hover .ac-icon,
 .ac-contrib:hover .ac-icon,
 .ac-pr:hover .ac-icon { opacity: 1; }
 
@@ -328,7 +338,40 @@ a:hover .ac-icon,
 .ac-post-row__title { font-size: 1.6rem; font-weight: 600; line-height: 1.25; }
 .ac-post-row__summary { color: var(--ac-muted); line-height: 1.7; max-width: 40rem; }
 
+/* A post's cover, the same image in the lists and on the post. */
+.ac-post-cover {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--ac-border);
+  border-radius: 10px;
+}
+.ac-post-cover-link { display: block; margin-bottom: 1rem; }
+
+/* The cover beside the text, which all sits in the second column. The last row
+   takes whatever height the cover leaves over. */
+.ac-post-row:has(.ac-post-cover-link) {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  grid-template-rows: auto auto auto 1fr;
+  column-gap: 2rem;
+}
+.ac-post-row:has(.ac-post-cover-link) > * { grid-column: 2; }
+.ac-post-row > .ac-post-cover-link { grid-column: 1; grid-row: 1 / -1; margin-bottom: 0; }
+.ac-post-row > .ac-read-more { justify-self: start; }
+
+@media screen and (max-width: 60em) {
+  .ac-post-row:has(.ac-post-cover-link) { display: block; }
+  .ac-post-row > .ac-post-cover-link { margin-bottom: 1rem; }
+  .ac-post-row > .ac-read-more { display: inline-block; }
+}
+
 /* ----- Single post ------------------------------------------- */
+.ac-post-figure { margin: 0 0 2rem; }
+.ac-post-figure figcaption { margin-top: .6rem; font-size: .85rem; color: var(--ac-muted); }
+.ac-post-figure figcaption a { color: inherit; }
+
 .ac-post-title { font-size: 2.5rem; font-weight: 700; line-height: 1.15; }
 .ac-post-lede { font-size: 1.1rem; color: var(--ac-muted); line-height: 1.6; }
 
@@ -336,6 +379,49 @@ a:hover .ac-icon,
 .ac-post-nav__next { margin-left: auto; text-align: right; }
 
 .ac-prose { line-height: 1.75; font-size: 1.05rem; }
+
+/* A post and, on wide screens, its table of contents in a column on the right
+   that follows the reader. Narrower, the column goes away and the post keeps
+   the full width. */
+.ac-post-layout { max-width: 48rem; margin: 0 auto; }
+.ac-toc { display: none; }
+@media screen and (min-width: 72em) {
+  .ac-post-layout--toc {
+    max-width: 66rem;
+    display: grid;
+    grid-template-columns: minmax(0, 48rem) 14rem;
+    column-gap: 2.5rem;
+  }
+  .ac-toc { display: block; }
+}
+.ac-toc__sticky { position: sticky; top: 2rem; max-height: calc(100vh - 4rem); overflow-y: auto; }
+.ac-toc__title {
+  margin: 0 0 .6rem;
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ac-muted);
+}
+.ac-toc ul { list-style: none; margin: 0; padding: 0; }
+/* The theme spaces #TableOfContents items 1em apart, which breaks the line. */
+.ac-toc #TableOfContents ul li { margin: 0; }
+.ac-toc a {
+  display: block;
+  padding: .3rem 0 .3rem .8rem;
+  border-left: 2px solid var(--ac-border);
+  font-size: .85rem;
+  line-height: 1.4;
+  color: var(--ac-muted);
+  text-decoration: none;
+}
+.ac-toc ul ul a { padding-left: 1.6rem; font-size: .8rem; }
+.ac-toc a:hover { color: var(--ac-text); }
+.ac-toc a.is-active { color: var(--ac-accent); border-left-color: var(--ac-accent); }
+
+/* A heading reached from the table of contents doesn't stick to the window's edge. */
+.ac-prose h2, .ac-prose h3 { scroll-margin-top: 1.5rem; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 .ac-prose h2 { margin-top: 2.5rem; font-size: 1.6rem; }
 .ac-prose h3 { margin-top: 2rem; font-size: 1.25rem; }
 .ac-prose a { color: var(--ac-accent); }
@@ -355,6 +441,22 @@ a:hover .ac-icon,
   border-color: var(--ac-border);
 }
 .code-block .code-copy:hover { background-color: var(--ac-soft); }
+/* Tables in posts: the same hairline rows as a chart's data table. They
+   scroll sideways on a phone rather than squeezing their columns. */
+.ac-prose > table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 1.5rem 0;
+  border-collapse: collapse;
+  font-size: .95rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.ac-prose > table th,
+.ac-prose > table td { padding: .45rem .9rem .45rem 0; text-align: left; border-bottom: 1px solid var(--ac-border); white-space: nowrap; }
+.ac-prose > table thead th { font-weight: 600; color: var(--ac-muted); }
+.ac-prose > table tbody td:first-child { font-weight: 400; }
 .ac-prose blockquote {
   border-left: 3px solid var(--ac-accent);
   margin-left: 0;
@@ -388,6 +490,13 @@ a:hover .ac-icon,
 .ac-alert__title + p { margin-top: 0; }
 .ac-alert > :last-child { margin-bottom: 0; }
 
+/* Images in a post, with Hugo's built-in figure shortcode and class="ac-figure":
+   centred, caption like the diagrams'. */
+.ac-figure { margin: 2rem 0; }
+.ac-figure img { display: block; margin: 0 auto; }
+.ac-figure figcaption { margin-top: .5rem; text-align: center; font-size: .9rem; line-height: 1.6; color: var(--ac-muted); }
+.ac-figure figcaption p { margin: 0; }
+
 /* Diagrams: inline SVGs from a post's folder (layouts/_shortcodes/diagram.html).
    The SVGs carry dg-* classes only; colours and fonts all come from here, so
    they follow the palette. */
@@ -403,11 +512,335 @@ a:hover .ac-icon,
 .ac-diagram .dg-arrow   { fill: none; stroke: var(--ac-muted); stroke-width: 1.5; }
 .ac-diagram .dg-arrow--return { stroke-dasharray: 5 4; }
 .ac-diagram .dg-head    { fill: var(--ac-muted); }
+.ac-diagram .dg-cable   { fill: none; stroke: var(--ac-accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .ac-diagram text        { fill: var(--ac-text); font-size: 14px; }
 .ac-diagram .dg-title   { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 15px; }
 .ac-diagram .dg-heading { fill: var(--ac-muted); font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
 .ac-diagram .dg-code    { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
 .ac-diagram .dg-note    { fill: var(--ac-muted); font-size: 12.5px; }
+
+/* Physical things, for diagrams of a room: screens are dark with light text,
+   furniture is a filled light gray, so neither reads as an empty box. */
+.ac-diagram .dg-screen    { fill: var(--ac-text); }
+.ac-diagram .dg-on-screen { fill: var(--ac-bg); }
+.ac-diagram .dg-on-screen--note { fill: var(--ac-bg); opacity: .7; }
+.ac-diagram .dg-furniture { fill: var(--ac-soft); stroke: color-mix(in srgb, var(--ac-muted) 55%, var(--ac-bg)); stroke-width: 1.5; }
+.ac-diagram .dg-floor     { stroke: color-mix(in srgb, var(--ac-muted) 55%, var(--ac-bg)); stroke-width: 1.5; }
+/* Maps: water and borders stay quiet so the route, in the accent, is what you see. */
+.ac-diagram .dg-map-border { fill: none; stroke: color-mix(in srgb, var(--ac-muted) 45%, var(--ac-bg)); stroke-width: 1; stroke-dasharray: 4 3; }
+.ac-diagram .dg-map-river  { fill: none; stroke: color-mix(in srgb, var(--ac-accent) 25%, var(--ac-bg)); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ac-diagram .dg-map-lake   { fill: color-mix(in srgb, var(--ac-accent) 25%, var(--ac-bg)); stroke: none; }
+.ac-diagram .dg-map-route  { fill: none; stroke: var(--ac-accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ac-diagram .dg-map-city   { fill: var(--ac-text); stroke: var(--ac-bg); stroke-width: 2; }
+.ac-diagram .dg-map-water-label { fill: color-mix(in srgb, var(--ac-accent) 70%, var(--ac-text)); font-style: italic; }
+
+/* Measurements in a post's text (layouts/_partials/measures.html): the value
+   in semibold, the unit as normal text. Not in the tiles, which already set
+   their numbers large. */
+.ac-measure { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ac-measure__value { font-weight: 600; }
+.ac-stat .ac-measure__value { font-weight: inherit; }
+
+/* Key figures (layouts/_shortcodes/stats.html): a large value over a short label,
+   side by side, wrapping on a phone. Proportional figures: tabular ones look loose
+   at this size. */
+.ac-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: .75rem;
+  margin: 1.75rem 0;
+}
+.ac-stat {
+  display: flex;
+  flex-direction: column;
+  gap: .3rem;
+  padding: .9rem 1rem;
+  background: var(--ac-soft);
+  border: 1px solid var(--ac-border);
+  border-left: 3px solid var(--ac-accent);
+  border-radius: 0 6px 6px 0;
+}
+.ac-stat__value {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 1.65rem;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+  color: var(--ac-text);
+}
+.ac-stat__label { font-size: .85rem; line-height: 1.45; color: var(--ac-muted); }
+.ac-stat__label a { color: inherit; }
+/* The figure the section is about: filled with the accent, so it reads first. */
+.ac-stat--key { background: var(--ac-accent); border-color: var(--ac-accent); }
+.ac-stat--key .ac-stat__value { color: var(--ac-on-accent); }
+.ac-stat--key .ac-stat__label { color: color-mix(in srgb, var(--ac-on-accent) 85%, transparent); }
+
+/* Charts: layouts/_shortcodes/chart.html draws them as HTML from a data file
+   next to the post. The rules every chart follows, so they read as one set:
+   - title says the takeaway, subtitle says what is measured, note says where
+     the numbers come from;
+   - bars start at zero, are at most 18px thick, square at the baseline and
+     rounded at the value end; one colour unless a row is the point, then the
+     accent for that row and gray for the rest;
+   - grid and baseline are solid hairlines, behind the data;
+   - text is never in a data colour, only the marks are;
+   - colours come from --ac-chart-* in the palette, in slot order;
+   - every value is readable without hover: printed, or in the data table. */
+.ac-chart { margin: 2.25rem 0; font-size: .9rem; line-height: 1.4; }
+.ac-chart ul { list-style: none; margin: 0; padding: 0; }
+.ac-chart li { margin: 0; }
+.ac-chart__head { display: block; margin-bottom: 1rem; }
+.ac-chart__title { display: block; font-size: 1rem; font-weight: 600; color: var(--ac-text); }
+.ac-chart__subtitle { display: block; margin-top: .15rem; color: var(--ac-muted); }
+.ac-chart__note { margin: .75rem 0 0; font-size: .85rem; line-height: 1.6; color: var(--ac-muted); }
+.ac-chart__note a { color: inherit; }
+.ac-chart__sr {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Bars: label | track | room for the value at the tip. Rows share the
+   columns through subgrid, so every bar starts at the same x. */
+.ac-chart__plot {
+  display: grid;
+  grid-template-columns: fit-content(42%) minmax(0, 1fr) 4.5rem;
+  column-gap: .75rem;
+}
+.ac-chart__plot--bare { grid-template-columns: fit-content(42%) minmax(0, 1fr) .5rem; }
+.ac-chart__rows,
+.ac-chart__row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.ac-chart__row { align-items: center; min-height: 2rem; border-radius: 4px; }
+.ac-chart__row:hover,
+.ac-chart__row:focus-visible { background: var(--ac-soft); }
+.ac-chart__row:focus-visible { outline: 2px solid var(--ac-accent); outline-offset: 1px; }
+.ac-chart__label { padding: .2rem 0 .2rem .25rem; color: var(--ac-text); }
+.ac-chart__row.is-emphasis .ac-chart__label { font-weight: 600; }
+/* The zero baseline and the gridlines are drawn per row and line up, because
+   rows touch. --ch-zero and --ch-grid come from the shortcode. */
+.ac-chart__track {
+  position: relative;
+  align-self: stretch;
+  background:
+    linear-gradient(to right,
+      transparent calc(var(--ch-zero) - .5px), var(--ac-chart-axis) calc(var(--ch-zero) - .5px),
+      var(--ac-chart-axis) calc(var(--ch-zero) + .5px), transparent calc(var(--ch-zero) + .5px)),
+    var(--ch-grid, none);
+}
+.ac-chart__bar {
+  position: absolute;
+  top: 50%;
+  height: 18px;
+  margin-top: -9px;
+  background: var(--ac-chart-1);
+  border-radius: 0 4px 4px 0;
+}
+.ac-chart__bar.is-negative { border-radius: 4px 0 0 4px; }
+.ac-chart__row.is-muted .ac-chart__bar { background: var(--ac-chart-muted); }
+.ac-chart__row:hover .ac-chart__bar,
+.ac-chart__row:focus-visible .ac-chart__bar { filter: brightness(1.12); }
+.ac-chart__value {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  color: var(--ac-text);
+}
+.ac-chart__row.is-emphasis .ac-chart__value { font-weight: 600; }
+.ac-chart__row.is-muted .ac-chart__value { color: var(--ac-muted); }
+.ac-chart__axis {
+  grid-column: 2;
+  position: relative;
+  height: 1.4rem;
+  margin-top: .3rem;
+  font-size: .8rem;
+  color: var(--ac-muted);
+  font-variant-numeric: tabular-nums;
+}
+.ac-chart__axis span { position: absolute; top: 0; transform: translateX(-50%); }
+
+/* Segmented bar: one whole split into parts, 28px tall, a 2px gap of page
+   between parts. A part's value is printed inside it only when it fits:
+   each part is a size container, and .ch-len-N hides an N-character label in
+   a part narrower than it. Nothing is cropped; the value stays in the
+   tooltip and the table. */
+.ac-chart__seg { display: flex; gap: 2px; height: 28px; }
+.ac-chart__part {
+  flex: 1 1 0;
+  min-width: 0;
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  padding: 0 .5rem;
+  border-radius: 4px;
+  background: var(--ac-chart-muted);
+  color: var(--ac-chart-on);
+  font-size: .85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ac-chart__part:hover,
+.ac-chart__part:focus-visible { filter: brightness(1.12); }
+.ac-chart__part:focus-visible { outline: 2px solid var(--ac-text); outline-offset: 2px; }
+@container (width < 1.2rem) { .ch-len-2 { visibility: hidden; } }
+@container (width < 1.8rem) { .ch-len-3 { visibility: hidden; } }
+@container (width < 2.4rem) { .ch-len-4 { visibility: hidden; } }
+@container (width < 3rem)   { .ch-len-5 { visibility: hidden; } }
+@container (width < 3.6rem) { .ch-len-6 { visibility: hidden; } }
+@container (width < 4.2rem) { .ch-len-7 { visibility: hidden; } }
+@container (width < 4.8rem) { .ch-len-8 { visibility: hidden; } }
+@container (width < 5.4rem) { .ch-len-9 { visibility: hidden; } }
+@container (width < 6rem)   { .ch-len-10 { visibility: hidden; } }
+@container (width < 6.6rem) { .ch-len-11 { visibility: hidden; } }
+@container (width < 7.2rem) { .ch-len-12 { visibility: hidden; } }
+.ac-chart__legend { display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; margin-top: .75rem; }
+.ac-chart__legend li { display: flex; align-items: center; gap: .4rem; color: var(--ac-text); }
+.ac-chart__legend-share { color: var(--ac-muted); }
+.ac-chart__swatch { width: 10px; height: 10px; border-radius: 2px; background: var(--ac-chart-muted); flex: none; }
+
+/* Pie: slices apart by a 2px stroke of page colour, the share printed in
+   the slice when it is wide enough, the legend beside it (under it on a
+   phone) with the names and amounts. */
+.ac-chart__pie { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem 2.5rem; }
+.ac-chart__pie-svg { flex: none; display: block; width: 13rem; max-width: 100%; height: auto; overflow: visible; }
+.ac-chart__slice { fill: var(--ac-chart-muted); stroke: var(--ac-bg); stroke-width: 2; stroke-linejoin: round; }
+.ac-chart__slice:hover { filter: brightness(1.12); }
+.ac-chart__slice-label { fill: var(--ac-chart-on); font-size: 14px; font-weight: 600; pointer-events: none; }
+.ac-chart__legend--stacked { flex-direction: column; gap: .5rem; margin-top: 0; }
+
+/* Line: y ticks | plot, then time ticks under the plot. The SVG stretches to
+   the plot's box; non-scaling strokes keep the line 2px and the grid 1px. A
+   crosshair follows the pointer or the arrow keys (assets/js/chart.js). */
+.ac-chart__lc { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: .6rem; }
+.ac-chart__ly, .ac-chart__lp { grid-row: 2; position: relative; height: 14rem; }
+.ac-chart__ly { grid-column: 1; }
+.ac-chart__lp { grid-column: 2; }
+/* Marks: a hairline through the plot, its label in staggered lines above it,
+   so labels never sit on the data or on each other: two lines, three on a
+   phone. Labels go right of their line, or left of it past 70%. */
+.ac-chart__lm { grid-row: 1; grid-column: 2; position: relative; height: 2.6rem; font-size: .8rem; line-height: 1.2rem; color: var(--ac-text); }
+.ac-chart__lm span { position: absolute; bottom: .2rem; padding-left: .35rem; white-space: nowrap; }
+.ac-chart__lm .is-row-1 { bottom: 1.4rem; }
+.ac-chart__lm .is-row-1::before { bottom: -1.4rem; }
+.ac-chart__lm span::before { content: ""; position: absolute; left: 0; top: 0; bottom: -.2rem; width: 1px; background: var(--ac-chart-axis); }
+.ac-chart__lm .is-end { transform: translateX(-100%); padding: 0 .35rem 0 0; }
+.ac-chart__lm .is-end::before { left: auto; right: -1px; }
+.ac-chart__lm--one { height: 1.4rem; }
+.ac-chart__lperiod { stroke: none; }
+.ac-chart__mark { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -.5px; background: var(--ac-chart-axis); pointer-events: none; }
+.ac-chart__ly { min-width: 2rem; font-size: .8rem; color: var(--ac-muted); font-variant-numeric: tabular-nums; }
+.ac-chart__ly span { position: absolute; right: 0; transform: translateY(50%); white-space: nowrap; }
+.ac-chart__lp { cursor: crosshair; }
+.ac-chart__lp:focus-visible { outline: 2px solid var(--ac-accent); outline-offset: 4px; border-radius: 2px; }
+.ac-chart__lp svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ac-chart__lgrid { stroke: var(--ac-chart-grid); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ac-chart__lbase { stroke: var(--ac-chart-axis); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ac-chart__lline { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.ac-chart__larea { fill-opacity: .1; stroke: none; }
+.ac-chart__cross { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -.5px; background: var(--ac-muted); pointer-events: none; }
+.ac-chart__cross[hidden] { display: none; }
+.ac-chart__ldot {
+  position: absolute;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--ac-bg);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.ac-chart__lx {
+  grid-row: 3;
+  grid-column: 2;
+  position: relative;
+  height: 1.4rem;
+  margin-top: .4rem;
+  font-size: .8rem;
+  color: var(--ac-muted);
+  font-variant-numeric: tabular-nums;
+}
+.ac-chart__lx span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.ac-chart__lx .is-start { transform: none; }
+.ac-chart__lx .is-end { transform: translateX(-100%); }
+.ac-chart__swatch--line { height: 3px; width: 14px; }
+
+/* Categorical slots, shared by every chart type: background for boxes,
+   fill for SVG, and the ink for a label printed on top. */
+.ac-chart .is-slot-1 { background: var(--ac-chart-1); fill: var(--ac-chart-1); }
+.ac-chart .is-slot-2 { background: var(--ac-chart-2); fill: var(--ac-chart-2); }
+.ac-chart .is-slot-3 { background: var(--ac-chart-3); fill: var(--ac-chart-3); }
+.ac-chart .is-slot-4 { background: var(--ac-chart-4); fill: var(--ac-chart-4); color: var(--ac-chart-on-light); }
+.ac-chart .is-slot-5 { background: var(--ac-chart-5); fill: var(--ac-chart-5); }
+.ac-chart .is-slot-6 { background: var(--ac-chart-6); fill: var(--ac-chart-6); }
+.ac-chart .ac-chart__slice-label { background: none; fill: var(--ac-chart-on); }
+.ac-chart .ac-chart__slice-label.is-slot-4 { fill: var(--ac-chart-on-light); }
+
+/* The table twin of every chart. */
+.ac-chart__data { margin-top: .9rem; }
+.ac-chart__data summary { cursor: pointer; font-size: .85rem; color: var(--ac-muted); }
+.ac-chart__data table { width: 100%; margin-top: .5rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ac-chart__data th,
+.ac-chart__data td { padding: .35rem .5rem; text-align: left; border-bottom: 1px solid var(--ac-border); }
+.ac-chart__data thead th { font-weight: 600; color: var(--ac-muted); }
+.ac-chart__data tbody th { font-weight: 400; }
+.ac-chart__data .is-num { text-align: right; white-space: nowrap; }
+
+/* Tooltip (assets/js/chart.js): value first, then the name, keyed by a short
+   stroke of the mark's colour. */
+.ac-chart-tip {
+  position: fixed;
+  z-index: 100;
+  max-width: 18rem;
+  padding: .5rem .7rem;
+  pointer-events: none;
+  background: var(--ac-bg);
+  color: var(--ac-text);
+  border: 1px solid var(--ac-border);
+  border-radius: 6px;
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--ac-text) 12%, transparent);
+  font-size: .85rem;
+  line-height: 1.4;
+}
+.ac-chart-tip[hidden] { display: none; }
+.ac-chart-tip__head { display: flex; align-items: center; gap: .45rem; }
+.ac-chart-tip__key { flex: none; width: 12px; height: 3px; border-radius: 2px; }
+.ac-chart-tip__value { font-size: .95rem; font-weight: 700; }
+.ac-chart-tip__label { color: var(--ac-muted); }
+.ac-chart-tip__note { margin-top: .2rem; font-size: .8rem; color: var(--ac-muted); }
+
+@media screen and (max-width: 30em) {
+  .ac-chart { font-size: .85rem; }
+  .ac-chart__plot { grid-template-columns: fit-content(40%) minmax(0, 1fr) 4rem; column-gap: .5rem; }
+  .ac-chart__ly, .ac-chart__lp { height: 11rem; }
+  .ac-chart__lx .is-minor { display: none; }
+  .ac-chart__lm { height: 3.8rem; }
+  .ac-chart__lm--one { height: 1.4rem; }
+  .ac-chart__lm .is-row-2 { bottom: 2.6rem; }
+  .ac-chart__lm .is-row-2::before { bottom: -2.6rem; }
+}
+
+@media print {
+  .ac-chart__bar, .ac-chart__part, .ac-chart__swatch {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .ac-chart-tip { display: none !important; }
+}
+
+/* High contrast mode drops background colours: keep the bars, and give the
+   segments an outline so they stay apart. */
+@media (forced-colors: active) {
+  .ac-chart__bar, .ac-chart__swatch { forced-color-adjust: none; background: CanvasText; }
+  .ac-chart__row.is-emphasis .ac-chart__bar { background: Highlight; }
+  .ac-chart__part { forced-color-adjust: none; background: Canvas; color: CanvasText; border: 1px solid CanvasText; }
+  .ac-chart__slice { forced-color-adjust: none; fill: Canvas; stroke: CanvasText; stroke-width: 1.5; }
+  .ac-chart .ac-chart__slice-label { forced-color-adjust: none; fill: CanvasText; }
+}
 
 /* Series sign-off at the end of a post (layouts/_partials/series.html). */
 .ac-series { margin: 2.5rem 0 0; color: var(--ac-muted); line-height: 1.7; }
@@ -1206,6 +1639,7 @@ a.ac-emblem:focus-visible { outline: 3px solid var(--ac-accent); outline-offset:
   body > header,
   body > footer,
   .ac-post-nav,
+  .ac-toc,
   .ac-print-hide,
   .ananke-socials { display: none !important; }
 

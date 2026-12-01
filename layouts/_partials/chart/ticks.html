@@ -1,0 +1,26 @@
+{{- /*
+  Round axis ticks for a value range: steps of 1, 2 or 5 times a power of ten,
+  about five of them, always including zero when the range crosses it.
+
+    partial "chart/ticks.html" (dict "lo" -0.6 "hi" 113.5)
+    → dict "lo" -20 "hi" 120 "step" 20 "ticks" (slice -20 0 20 … 120)
+*/ -}}
+{{- $lo := float .lo -}}
+{{- $hi := float .hi -}}
+{{- if eq $lo $hi -}}{{- $hi = add $lo 1 -}}{{- end -}}
+{{- $raw := div (sub $hi $lo) 5 -}}
+{{- $mag := math.Pow 10 (math.Floor (div (math.Log $raw) (math.Log 10))) -}}
+{{- $norm := div $raw $mag -}}
+{{- $step := mul 10 $mag -}}
+{{- if lt $norm 1.5 -}}{{- $step = $mag -}}
+{{- else if lt $norm 3 -}}{{- $step = mul 2 $mag -}}
+{{- else if lt $norm 7 -}}{{- $step = mul 5 $mag -}}
+{{- end -}}
+{{- $nlo := mul (math.Floor (div $lo $step)) $step -}}
+{{- $nhi := mul (math.Ceil (div $hi $step)) $step -}}
+{{- $ticks := slice -}}
+{{- $n := int (math.Round (div (sub $nhi $nlo) $step)) -}}
+{{- range seq 0 $n -}}
+  {{- $ticks = $ticks | append (add $nlo (mul . $step)) -}}
+{{- end -}}
+{{- return (dict "lo" $nlo "hi" $nhi "step" $step "ticks" $ticks) -}}
