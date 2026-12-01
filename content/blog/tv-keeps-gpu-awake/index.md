@@ -1,7 +1,7 @@
 +++
 title = 'Watching YouTube on My TV Cost My PC 60 W'
-date = 2026-11-30T00:00:00-05:00
-draft = true
+date = 2026-12-01T00:00:00-05:00
+draft = false
 tags = ['windows', 'nvidia', 'home-assistant', 'energy']
 description = 'A TV plugged into the PC over HDMI keeps the graphics card at full speed, even when it shows something else. Disconnect it in Windows, or let Home Assistant do it.'
 cover_caption = "[*The Danaïdes*](https://commons.wikimedia.org/wiki/File:Danaides_by_John_William_Waterhouse,_1903.jpg), John William Waterhouse, 1903."
