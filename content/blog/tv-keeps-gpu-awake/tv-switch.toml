@@ -1,0 +1,49 @@
+# VictoriaMetrics, tasmota_power_watts{plug="pc"} every 15 seconds (the plug's own
+# rate), 2026-11-30 10:52 to 11:15, Montréal time. The PC sat idle on the desktop,
+# Balanced plan. The TV was turned on, on the PC's input, at 10:53 (Windows connected
+# it), disconnected in Windows at 11:02, and connected again at 11:06.
+type     = "line"
+title    = "Connected, the TV costs the tower 60 W"
+subtitle = "Power at the wall while the PC sits idle on the desktop, November 30, 2026"
+note     = "Read every 15 seconds from the Tasmota plug behind the tower. When on, the TV showed the PC's input. The screens are not on this plug."
+unit     = "W"
+decimals = 0
+start    = "2026-11-30T10:52:00-05:00"
+step     = 15
+table    = false
+
+[[series]]
+name   = "Tower"
+values = [
+  96.0, 90.9, 91.0, 93.6, 95.2, 93.7, 245.0, 150.3, 150.2, 164.4, 152.5, 152.7,
+  155.0, 150.1, 152.8, 156.4, 159.1, 157.5, 152.6, 153.2, 154.0, 153.3, 151.7, 151.7,
+  158.7, 153.0, 154.5, 152.3, 152.3, 152.1, 153.2, 153.0, 155.8, 154.0, 152.4, 153.0,
+  152.1, 151.8, 152.5, 154.2, 153.2, 151.5, 92.3, 94.2, 92.2, 91.4, 93.1, 93.2,
+  93.5, 92.6, 92.4, 92.4, 93.7, 90.7, 90.9, 91.3, 92.6, 91.8, 200.4, 153.5,
+  158.3, 153.5, 167.4, 168.4, 183.3, 151.6, 150.3, 149.4, 152.4, 149.8, 151.9, 156.0,
+  152.1, 157.0, 151.3, 151.6, 151.5, 152.8, 151.8, 150.1, 150.7, 183.6, 151.9, 152.9,
+  149.9, 151.9, 151.1, 150.9, 149.9, 151.8, 152.0, 151.5, 150.0,
+]
+
+# The TV was off until 10:53:30, when it came on and Windows connected it.
+[[periods]]
+from  = "2026-11-30T10:52:00-05:00"
+to    = "2026-11-30T10:53:30-05:00"
+label = "TV off or disconnected"
+muted = true
+
+[[periods]]
+from  = "2026-11-30T10:53:30-05:00"
+to    = "2026-11-30T11:02:30-05:00"
+label = "TV connected"
+
+[[periods]]
+from  = "2026-11-30T11:02:30-05:00"
+to    = "2026-11-30T11:06:30-05:00"
+label = "TV off or disconnected"
+muted = true
+
+[[periods]]
+from  = "2026-11-30T11:06:30-05:00"
+to    = "2026-11-30T11:15:00-05:00"
+label = "TV connected"

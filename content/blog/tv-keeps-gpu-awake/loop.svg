@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 530" role="img" aria-labelledby="lp-title lp-desc">
+  <title id="lp-title">What happens when I switch the TV's input</title>
+  <desc id="lp-desc">Four participants: me with the remote, the LG TV, Home Assistant and the PC. When I pick the PC input, the TV tells Home Assistant its source is PC, Home Assistant presses the TV display on button over MQTT, and the PC runs Enable-Display 3: the TV joins the desktop. When I switch to YouTube or turn the TV off, the TV tells Home Assistant it's not on the PC anymore, Home Assistant presses TV display off, and the PC runs Disable-Display 3: the TV leaves and the tower is back to 90 W.</desc>
+  <defs>
+    <marker id="lp-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="dg-head" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+  </defs>
+
+  <!-- Participants -->
+  <rect class="dg-box" x="15" y="16" width="150" height="48" rx="6"/>
+  <text class="dg-title" x="90" y="37" text-anchor="middle">Me</text>
+  <text class="dg-note" x="90" y="54" text-anchor="middle">the remote</text>
+  <rect class="dg-box" x="195" y="16" width="150" height="48" rx="6"/>
+  <text class="dg-title" x="270" y="37" text-anchor="middle">LG TV</text>
+  <text class="dg-note" x="270" y="54" text-anchor="middle">webOS</text>
+  <rect class="dg-box dg-box--key" x="375" y="16" width="150" height="48" rx="6"/>
+  <text class="dg-title" x="450" y="37" text-anchor="middle">Home Assistant</text>
+  <text class="dg-note" x="450" y="54" text-anchor="middle">the automation</text>
+  <rect class="dg-box" x="555" y="16" width="150" height="48" rx="6"/>
+  <text class="dg-title" x="630" y="37" text-anchor="middle">PC</text>
+  <text class="dg-note" x="630" y="54" text-anchor="middle">HASS.Agent</text>
+
+  <line class="dg-life" x1="90" y1="64" x2="90" y2="520"/>
+  <line class="dg-life" x1="270" y1="64" x2="270" y2="520"/>
+  <line class="dg-life" x1="450" y1="64" x2="450" y2="520"/>
+  <line class="dg-life" x1="630" y1="64" x2="630" y2="520"/>
+
+  <!-- I switch to the PC -->
+  <path class="dg-arrow" d="M94 105 H264" marker-end="url(#lp-arrow)"/>
+  <text x="180" y="97" text-anchor="middle">PC input</text>
+
+  <path class="dg-arrow" d="M274 145 H444" marker-end="url(#lp-arrow)"/>
+  <text class="dg-code" x="360" y="137" text-anchor="middle">source: PC</text>
+  <text class="dg-note" x="360" y="163" text-anchor="middle">over the network</text>
+
+  <path class="dg-arrow" d="M454 195 H624" marker-end="url(#lp-arrow)"/>
+  <text x="540" y="187" text-anchor="middle">“TV display on”</text>
+  <text class="dg-note" x="540" y="213" text-anchor="middle">a button, over MQTT</text>
+
+  <rect class="dg-box" x="555" y="228" width="150" height="32" rx="6"/>
+  <text class="dg-code" x="630" y="249" text-anchor="middle">Enable-Display 3</text>
+  <text class="dg-note" x="630" y="280" text-anchor="middle">the TV joins the desktop</text>
+
+  <line class="dg-rule" x1="15" y1="300" x2="705" y2="300"/>
+
+  <!-- I switch away, or turn the TV off -->
+  <path class="dg-arrow" d="M94 335 H264" marker-end="url(#lp-arrow)"/>
+  <text x="180" y="327" text-anchor="middle">YouTube, or off</text>
+
+  <path class="dg-arrow" d="M274 375 H444" marker-end="url(#lp-arrow)"/>
+  <text x="360" y="367" text-anchor="middle">not the PC anymore</text>
+
+  <path class="dg-arrow" d="M454 425 H624" marker-end="url(#lp-arrow)"/>
+  <text x="540" y="417" text-anchor="middle">“TV display off”</text>
+
+  <rect class="dg-box" x="555" y="448" width="150" height="32" rx="6"/>
+  <text class="dg-code" x="630" y="469" text-anchor="middle">Disable-Display 3</text>
+  <text class="dg-note" x="630" y="500" text-anchor="middle">the tower is back to 90 W</text>
+</svg>

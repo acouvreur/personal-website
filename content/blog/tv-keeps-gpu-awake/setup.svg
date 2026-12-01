@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 124 690 228" role="img" aria-labelledby="su-title su-desc">
+  <title id="su-title">How the tower is connected to the TV</title>
+  <desc id="su-desc">The room seen from the front. On the left, the 55-inch LG OLED TV, 4K at 120 Hz, on its stand. On the right, the desk with two 27-inch monitors, each 1440p at 120 Hz, and the tower on the floor under it. One HDMI cable runs from the tower, behind the TV stand and up through its central cable cover, to the TV's input 3, so Windows sees three displays: the two monitors and the TV. The smart plug sits between the wall and the tower only.</desc>
+
+  <!-- Floor -->
+  <line class="dg-floor" x1="20" y1="320" x2="710" y2="320"/>
+
+  <!-- HDMI to the TV: drawn under the TV stand, so the stand hides the part
+       behind it. -->
+  <path class="dg-cable" d="M462 312 H150 V246"/>
+
+  <!-- TV on its stand. Screens to scale, 16:9: a 55-inch is 47.9 x 27.0 in,
+       a 27-inch 23.5 x 13.2 in, at 4.17 units per inch. -->
+  <rect class="dg-furniture" x="30" y="268" width="240" height="52" rx="3"/>
+  <rect class="dg-screen" x="50" y="133.5" width="200" height="112.5" rx="4"/>
+  <text class="dg-title dg-on-screen" x="150" y="186" text-anchor="middle">LG OLED TV</text>
+  <text class="dg-note dg-on-screen--note" x="150" y="207" text-anchor="middle">55 inches, 4K, 120 Hz</text>
+
+  <!-- Desk and monitors -->
+  <rect class="dg-furniture" x="450" y="224" width="250" height="8" rx="2"/>
+  <rect class="dg-furniture" x="688" y="232" width="8" height="88"/>
+  <rect class="dg-furniture" x="528" y="202" width="6" height="22"/>
+  <rect class="dg-furniture" x="638" y="202" width="6" height="22"/>
+  <rect class="dg-screen" x="482" y="147" width="98" height="55" rx="3"/>
+  <text class="dg-title dg-on-screen" x="531" y="172" text-anchor="middle">27 inches</text>
+  <text class="dg-note dg-on-screen--note" x="531" y="190" text-anchor="middle">1440p, 120 Hz</text>
+  <rect class="dg-screen" x="592" y="147" width="98" height="55" rx="3"/>
+  <text class="dg-title dg-on-screen" x="641" y="172" text-anchor="middle">27 inches</text>
+  <text class="dg-note dg-on-screen--note" x="641" y="190" text-anchor="middle">1440p, 120 Hz</text>
+
+  <!-- Tower and plug -->
+  <rect class="dg-box dg-box--key" x="462" y="238" width="46" height="82" rx="3"/>
+  <text class="dg-title" x="520" y="262">tower</text>
+  <path class="dg-arrow" d="M508 305 H522"/>
+  <rect class="dg-furniture" x="522" y="296" width="24" height="18" rx="3"/>
+  <text class="dg-note" x="554" y="309">smart plug, tower only</text>
+
+  <text class="dg-note" x="366" y="342" text-anchor="middle">one HDMI cable, into the TV's HDMI 3</text>
+</svg>
