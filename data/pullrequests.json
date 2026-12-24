@@ -1,5 +1,14 @@
 [
   {
+    "repo": "luthermonson/go-proxmox",
+    "number": 393,
+    "title": "refactor: replace copier with plain assignments",
+    "url": "https://github.com/luthermonson/go-proxmox/pull/393",
+    "state": "open",
+    "type": "refactor",
+    "created": "2026-12-24"
+  },
+  {
     "repo": "moomdate/CYD-Resource-Monitor",
     "number": 1,
     "title": "docs: add --before no-reset to flash command",
